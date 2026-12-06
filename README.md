@@ -6,6 +6,7 @@ Live: https://krabbelkaart.netlify.app — open op je iPhone in Safari en kies *
 
 Netlify publiceert automatisch elke push naar `main` (repo gekoppeld in Netlify).
 
-- `style.js` – de getekende kaartstijl en patronen (boompjes, golfjes)
-- `app.js` – zoeken, plekken, routes en navigatie
-- `fonts/` – Patrick Hand als kaartlettertype (SIL OFL)
+- `public/style.js` – de getekende kaartstijl en patronen (boompjes, golfjes)
+- `public/app.js` – zoeken, plekken, routes en navigatie
+- `public/fonts/` – Patrick Hand als kaartlettertype (SIL OFL)
+- `netlify/functions/ov.mjs` – treinadvies via de NS API (zet `NS_API_KEY` in Netlify)
