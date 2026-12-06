@@ -18,12 +18,6 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="sketch" x="-2%" y="-2%" width="104%" height="104%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-</svg>
 
 <div id="map"></div>
 <div id="grain" aria-hidden="true"></div>
@@ -51,7 +45,6 @@
 <!-- Knoppen -->
 <div id="fabs">
   <button id="compass" class="fab" hidden aria-label="Noord boven"><svg viewBox="0 0 24 24" id="needle"><path d="M12 3l3.5 9h-7z" fill="#ff5a36" stroke="none"/><path d="M12 21l-3.5-9h7z" fill="#2f2a24" stroke="none"/></svg></button>
-  <button id="sketchbtn" class="fab" aria-label="Schetseffect aan/uit" aria-pressed="true"><svg viewBox="0 0 24 24" class="ico"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>
   <button id="locate" class="fab" aria-label="Mijn locatie"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3l7 18-7-4-7 4z" transform="rotate(45 12 12)"/></svg></button>
 </div>
 

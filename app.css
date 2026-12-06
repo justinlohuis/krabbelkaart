@@ -8,6 +8,7 @@ TYPE: Patrick Hand voor getallen en namen, Nunito voor kleine tekst
 :root{--paper:#f6f1e4;--ink:#2f2a24;--soft:#7a6f60;--coral:#ff5a36;--card:#fffdf7;
   --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--r:22px;
   --shadow:0 2px 0 rgba(47,42,36,.9),0 10px 28px rgba(47,42,36,.16)}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
   font:500 16px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
@@ -16,7 +17,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 #map{position:fixed;inset:0}
-#map.sketch canvas{filter:url(#sketch)}
 #grain{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.5;z-index:1}
 .maplibregl-ctrl-attrib{font:11px Nunito,sans-serif;background:rgba(246,241,228,.8)!important}
 .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:var(--sab)}
@@ -50,7 +50,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 body.sheet-open #fabs{transform:translateY(calc(-1 * var(--sheet-h,0px)))}
 .fab{width:48px;height:48px;border-radius:50%;background:var(--card);border:2px solid var(--ink);box-shadow:var(--shadow);display:grid;place-items:center}
 .fab:active{transform:translateY(2px);box-shadow:0 0 0 var(--ink)}
-#sketchbtn[aria-pressed=false]{opacity:.55}
 #locate.on{background:var(--ink);color:var(--paper)}
 #compass svg{width:24px;height:24px}
 

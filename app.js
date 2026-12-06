@@ -26,16 +26,10 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true }, maxPitch: 60, dragRotate: true
 });
 map.touchZoomRotate.enableRotation();
-map.on('load', () => addPatterns(map));
-map.on('styleimagemissing', () => {});
-
-let sketchOn = store.get('sketch', true);
-const mapEl = $('#map');
-const setSketch = () => { $('#sketchbtn').setAttribute('aria-pressed', sketchOn); if (!sketchOn) mapEl.classList.remove('sketch'); };
-setSketch();
-map.on('movestart', () => mapEl.classList.remove('sketch'));
-map.on('idle', () => { if (sketchOn) mapEl.classList.add('sketch'); });
-$('#sketchbtn').onclick = () => { sketchOn = !sketchOn; store.set('sketch', sketchOn); setSketch(); if (sketchOn && map.loaded()) mapEl.classList.add('sketch'); toast(sketchOn ? 'Schetseffect aan' : 'Schetseffect uit'); };
+let patternsAdded = false;
+const ensurePatterns = () => { if (!patternsAdded) { patternsAdded = true; addPatterns(map); } };
+map.on('styleimagemissing', ensurePatterns);
+map.on('load', ensurePatterns);
 map.on('moveend', () => { const c = map.getCenter(); store.set('view', { c: [c.lng, c.lat], z: map.getZoom() }); });
 
 // kompas

@@ -197,8 +197,9 @@ export function addPatterns(map) {
     pts.sort((a, b) => a.y - b.y).forEach(p => tree(g, p.x, p.y, p.r));
     return { width: S, height: S, data: g.getImageData(0, 0, S, S).data };
   };
-  map.addImage('trees-sparse', make(3, 150, 9, 14, 7), { pixelRatio: 2 });
-  map.addImage('trees-dense', make(9, 110, 8, 12, 3), { pixelRatio: 2 });
+  const add = (id, img) => { if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 }); };
+  add('trees-sparse', make(3, 150, 9, 14, 7));
+  add('trees-dense', make(9, 110, 8, 12, 3));
 
   // golfjes
   const [c, g] = cnv(160, 120);
@@ -207,7 +208,7 @@ export function addPatterns(map) {
     g.beginPath(); g.moveTo(x - 14, y);
     g.quadraticCurveTo(x - 7, y - 7, x, y); g.quadraticCurveTo(x + 7, y + 7, x + 14, y); g.stroke();
   });
-  map.addImage('waves', { width: 160, height: 120, data: g.getImageData(0, 0, 160, 120).data }, { pixelRatio: 2 });
+  add('waves', { width: 160, height: 120, data: g.getImageData(0, 0, 160, 120).data });
 
   // speld
   const [pc, p] = cnv(64, 84);
@@ -215,5 +216,5 @@ export function addPatterns(map) {
   p.fillStyle = C.route; p.strokeStyle = INK; p.lineWidth = 4;
   p.beginPath(); p.arc(32, 30, 22, Math.PI * 0.8, Math.PI * 2.2); p.lineTo(32, 78); p.closePath(); p.fill(); p.stroke();
   p.fillStyle = PAPER; p.beginPath(); p.arc(32, 30, 8, 0, 7); p.fill(); p.lineWidth = 3; p.stroke();
-  map.addImage('pin', { width: 64, height: 84, data: p.getImageData(0, 0, 64, 84).data }, { pixelRatio: 2 });
+  add('pin', { width: 64, height: 84, data: p.getImageData(0, 0, 64, 84).data });
 }
