@@ -231,6 +231,7 @@ $('#go').onclick = async () => {
     try { from = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => ok({ lng: p.coords.longitude, lat: p.coords.latitude }), no, { enableHighAccuracy: true, timeout: 8000 })); store.set('geo', true); startWatch(false); }
     catch { const c = map.getCenter(); from = { lng: c.lng, lat: c.lat }; toast('Geen locatie: route vanaf het midden van de kaart', 3200); }
   }
+  if (mode === 'ov') return planOV(from, place.lngLat);
   planRoute(from, place.lngLat, true);
 };
 
@@ -286,6 +287,87 @@ function endRoute() {
   if (place) openSheet(sheet); else openSheet(null);
   map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
 }
+
+
+// ---------- OV (trein) ----------
+const hm = s => new Date(s).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const walkMin = m => Math.max(1, Math.round((m * 1.3) / 80));
+let ovData = null, ovFrom = null, ovTo = null;
+const setOV = f => map.getSource('ov')?.setData({ type: 'FeatureCollection', features: f });
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+async function planOV(from, to) {
+  $('#go').textContent = 'Treinen zoeken…';
+  try {
+    const r = await fetch(`/api/ov?from=${from.lat},${from.lng}&to=${to[1]},${to[0]}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Geen reisadvies');
+    ovData = j; ovFrom = from; ovTo = to;
+    const wf = walkMin(j.walkFrom), wt = walkMin(j.walkTo), now = Date.now();
+    $('#ovtitle').textContent = `${j.from.name} → ${j.to.name}`;
+    $('#ovmeta').textContent = `Lopen: ${wf} min naar het station, ${wt} min op de plek van bestemming`;
+    const list = $('#ovlist'); list.replaceChildren(); $('#ovlegs').hidden = true;
+    const trips = j.trips.filter(t => new Date(t.dep) - now > (wf - 2) * 60000);
+    if (!trips.length) list.append(el('li', 'meta', 'Geen treinen meer gevonden die je nog haalt.'));
+    trips.forEach((t, i) => {
+      const li = el('li'), b = el('button', 'trip');
+      const leave = new Date(new Date(t.dep) - wf * 60000), arrive = new Date(new Date(t.arr).getTime() + wt * 60000);
+      const total = Math.round((arrive - leave) / 60000);
+      b.append(el('span', 'tt hand', `${hm(leave)} – ${hm(arrive)}`), el('span', 'pr', t.price != null ? '€' + (t.price / 100).toFixed(2).replace('.', ',') : ''));
+      const sm = el('small', t.status !== 'NORMAL' ? 'bad' : '', `${total} min · ${t.transfers ? t.transfers + '× overstappen' : 'direct'}${t.status !== 'NORMAL' ? ' · let op: wijziging' : ''}`);
+      b.append(sm);
+      const chips = el('div', 'chips');
+      chips.append(el('span', 'walk', wf + "'"));
+      t.legs.filter(l => l.type !== 'WALK').forEach(l => chips.append(el('span', '', l.cat || 'OV')));
+      chips.append(el('span', 'walk', wt + "'"));
+      b.append(chips);
+      b.onclick = () => pickTrip(i, trips, b);
+      li.append(b); list.append(li);
+    });
+    openSheet($('#ovsheet'));
+    if (trips[0]) pickTrip(0, trips, list.querySelector('.trip'));
+  } catch (e) { toast(e.message || 'Geen reisadvies', 3200); }
+  finally { $('#go').textContent = 'Route'; }
+}
+
+async function pickTrip(i, trips, btn) {
+  document.querySelectorAll('.trip').forEach(x => x.classList.toggle('on', x === btn));
+  const t = trips[i], j = ovData, wf = walkMin(j.walkFrom), wt = walkMin(j.walkTo);
+  const rail = t.legs.filter(l => l.line.length > 1).map(l => ({ type: 'Feature', properties: { kind: 'rail' }, geometry: { type: 'LineString', coordinates: l.line } }));
+  const stops = [j.from, j.to].map(s => ({ type: 'Feature', properties: { kind: 'stop', name: s.name }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }));
+  t.legs.slice(0, -1).forEach(l => { const c = l.line.at(-1); if (c) stops.push({ type: 'Feature', properties: { kind: 'stop', name: l.to.name }, geometry: { type: 'Point', coordinates: c } }); });
+  const straight = (a, b) => ({ type: 'Feature', properties: { kind: 'walk' }, geometry: { type: 'LineString', coordinates: [a, b] } });
+  const walks = [straight([ovFrom.lng, ovFrom.lat], [j.from.lng, j.from.lat]), straight([j.to.lng, j.to.lat], ovTo)];
+  setOV([...walks, ...rail, ...stops]);
+  const b = new maplibregl.LngLatBounds([ovFrom.lng, ovFrom.lat], [ovFrom.lng, ovFrom.lat]);
+  b.extend(ovTo); rail.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
+  map.fitBounds(b, { padding: { top: 90, bottom: Math.min(innerHeight * 0.62, 480), left: 40, right: 40 }, maxZoom: 16, bearing: 0, pitch: 0 });
+
+  // stappen
+  const ol = $('#ovlegs'); ol.replaceChildren(); ol.hidden = false;
+  const row = (time, railCls, title, sub) => {
+    const li = el('li'); li.append(el('span', 't', time || ''));
+    const mid = el('span'); mid.append(el('span', 'dot')); if (railCls != null) mid.append(el('span', 'rail ' + railCls)); li.append(mid);
+    const txt = el('span'); txt.append(el('b', '', title)); if (sub) txt.append(el('div', 'sub', sub)); li.append(txt); return li;
+  };
+  ol.append(row(hm(new Date(new Date(t.dep) - wf * 60000)), 'walk', 'Vertrek', `Loop ${wf} min naar ${j.from.name}`));
+  t.legs.forEach(l => {
+    if (l.type === 'WALK') return;
+    ol.append(row(hm(l.from.time), '', `${l.from.name}${l.from.track ? ' · spoor ' + l.from.track : ''}`, `${l.name} richting ${l.dir}${l.cancelled ? ' · vervalt!' : ''}`));
+  });
+  const last = t.legs.filter(l => l.type !== 'WALK').at(-1);
+  ol.append(row(hm(last.to.time), 'walk', `${last.to.name}${last.to.track ? ' · spoor ' + last.to.track : ''}`, `Loop ${wt} min naar ${place?.name || 'je bestemming'}`));
+  ol.append(row(hm(new Date(new Date(t.arr).getTime() + wt * 60000)), null, 'Aankomst', ''));
+
+  // echte looproutes erbij
+  try {
+    const foot = async (a, c) => { const r = await (await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${a[0]},${a[1]};${c[0]},${c[1]}?overview=full&geometries=geojson`)).json(); return r.routes?.[0]?.geometry; };
+    const [g1, g2] = await Promise.all([foot([ovFrom.lng, ovFrom.lat], [j.from.lng, j.from.lat]), foot([j.to.lng, j.to.lat], ovTo)]);
+    if (ovData !== j) return;
+    setOV([g1 ? { type: 'Feature', properties: { kind: 'walk' }, geometry: g1 } : walks[0], g2 ? { type: 'Feature', properties: { kind: 'walk' }, geometry: g2 } : walks[1], ...rail, ...stops]);
+  } catch {}
+}
+$('#ovclose').onclick = () => { ovData = null; setOV([]); openSheet(place ? sheet : null); };
 
 // ---------- navigatie ----------
 $('#start').onclick = () => {

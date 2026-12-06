@@ -21,7 +21,8 @@ export function buildStyle(origin) {
     sources: {
       omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
       route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      pin: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+      pin: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      ov: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': PAPER } },
@@ -67,6 +68,20 @@ export function buildStyle(origin) {
       { id: 'route-case', type: 'line', source: 'route', paint: { 'line-color': INK, 'line-width': z(10, 6, 18, 14) }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
       { id: 'route', type: 'line', source: 'route', paint: { 'line-color': C.route, 'line-width': z(10, 3.5, 18, 9) }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
       { id: 'route-dash', type: 'line', source: 'route', paint: { 'line-color': '#fff3ec', 'line-width': z(10, 0.8, 18, 2), 'line-dasharray': [1, 3], 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
+      // OV
+      { id: 'ov-walk', type: 'line', source: 'ov', filter: ['==', ['get', 'kind'], 'walk'],
+        paint: { 'line-color': C.route, 'line-width': z(10, 3, 18, 7), 'line-dasharray': [0.1, 1.8] }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
+      { id: 'ov-rail-case', type: 'line', source: 'ov', filter: ['==', ['get', 'kind'], 'rail'],
+        paint: { 'line-color': INK, 'line-width': z(8, 6, 18, 15) }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
+      { id: 'ov-rail', type: 'line', source: 'ov', filter: ['==', ['get', 'kind'], 'rail'],
+        paint: { 'line-color': '#ffd23f', 'line-width': z(8, 3.5, 18, 9) }, layout: { 'line-cap': 'round', 'line-join': 'round' } },
+      { id: 'ov-ties', type: 'line', source: 'ov', filter: ['==', ['get', 'kind'], 'rail'],
+        paint: { 'line-color': INK, 'line-width': z(8, 1, 18, 2.5), 'line-dasharray': [1, 2.5], 'line-opacity': 0.7 } },
+      { id: 'ov-stop', type: 'circle', source: 'ov', filter: ['==', ['get', 'kind'], 'stop'],
+        paint: { 'circle-radius': 6, 'circle-color': '#fffdf7', 'circle-stroke-color': INK, 'circle-stroke-width': 2.5 } },
+      { id: 'ov-stop-name', type: 'symbol', source: 'ov', filter: ['==', ['get', 'kind'], 'stop'],
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 15, 'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-allow-overlap': true },
+        paint: { 'text-color': INK, 'text-halo-color': PAPER, 'text-halo-width': 2.5 } },
       // labels
       { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', filter: ['==', ['geometry-type'], 'Point'],
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 16, 'text-letter-spacing': 0.12 },
