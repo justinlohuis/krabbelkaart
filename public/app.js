@@ -115,8 +115,10 @@ async function search(pickFirst) {
     if (pickFirst && items[0]) pick(items[0]);
   } catch { toast('Zoeken lukt nu even niet'); }
 }
+let startCenter = null;
 function pick(it) {
   results.hidden = true; q.blur();
+  startCenter = map.getCenter();
   if (it.extent) map.fitBounds([[it.extent[0], it.extent[3]], [it.extent[2], it.extent[1]]], { padding: { top: 100, bottom: 320, left: 40, right: 40 }, maxZoom: 17 });
   else map.flyTo({ center: it.lngLat, zoom: 16.5, padding: { bottom: 260 } });
   showPlace(it);
@@ -229,7 +231,7 @@ $('#go').onclick = async () => {
   let from = pos;
   if (!from) {
     try { from = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => ok({ lng: p.coords.longitude, lat: p.coords.latitude }), no, { enableHighAccuracy: true, timeout: 8000 })); store.set('geo', true); startWatch(false); }
-    catch { const c = map.getCenter(); from = { lng: c.lng, lat: c.lat }; toast('Geen locatie: route vanaf het midden van de kaart', 3200); }
+    catch { const c = startCenter || map.getCenter(); from = { lng: c.lng, lat: c.lat }; toast('Geen locatie: route vanaf waar de kaart eerst stond', 3200); }
   }
   if (mode === 'ov') return planOV(from, place.lngLat);
   planRoute(from, place.lngLat, true);
