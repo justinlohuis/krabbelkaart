@@ -1,0 +1,94 @@
+/*
+VOICE: rustig, speels, als een schetsboekje in je broekzak
+IDEA: een kaart die met inkt en waterverf is ingekleurd
+PICTURE: de kaart zelf, schermvullend, met getekende boompjes
+COLOUR: papier #f6f1e4, inkt #2f2a24, parkgroen, koraal voor de route
+TYPE: Patrick Hand voor getallen en namen, Nunito voor kleine tekst
+*/
+:root{--paper:#f6f1e4;--ink:#2f2a24;--soft:#7a6f60;--coral:#ff5a36;--card:#fffdf7;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--r:22px;
+  --shadow:0 2px 0 rgba(47,42,36,.9),0 10px 28px rgba(47,42,36,.16)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font:500 16px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hand{font-family:'Patrick Hand',Nunito,cursive;font-weight:400}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+#map{position:fixed;inset:0}
+#map.sketch canvas{filter:url(#sketch)}
+#grain{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.5;z-index:1}
+.maplibregl-ctrl-attrib{font:11px Nunito,sans-serif;background:rgba(246,241,228,.8)!important}
+.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:var(--sab)}
+
+.top{position:fixed;left:12px;right:12px;top:calc(var(--sat) + 10px);z-index:5;max-width:520px;margin:0 auto}
+#search{display:flex;align-items:center;gap:10px;height:52px;padding:0 8px 0 16px;background:var(--card);
+  border:2px solid var(--ink);border-radius:999px;box-shadow:var(--shadow)}
+#search input{flex:1;height:100%;border:0;outline:0;background:none;font:500 17px Nunito,sans-serif;color:var(--ink)}
+#search input::placeholder{color:var(--soft)}
+#search input::-webkit-search-cancel-button{display:none}
+.icobtn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.icobtn:active{background:rgba(47,42,36,.08)}
+
+.card{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:var(--shadow)}
+#results{top:calc(var(--sat) + 70px);list-style:none;margin:0 auto;padding:6px;max-height:55vh;overflow:auto}
+#results li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;cursor:pointer}
+#results li:active,#results li:focus-visible{background:#f1ead9;outline:0}
+#results .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);flex:none;background:#f2d36b}
+#results b{display:block;font-weight:700}
+#results small{color:var(--soft);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#turn{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:14px 16px 12px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.turn-main{display:flex;gap:14px;align-items:center}
+.arrow{width:48px;height:48px;flex:none;fill:none;stroke:var(--paper);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.big{font-size:38px;line-height:1}
+.ttext{font-size:16px;font-weight:700;opacity:.9}
+.tnext{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(246,241,228,.3);font-size:13px;opacity:.7}
+.tnext:empty{display:none}
+
+#fabs{position:fixed;right:12px;bottom:calc(var(--sab) + 28px);z-index:4;display:flex;flex-direction:column;gap:10px;transition:transform .3s}
+body.sheet-open #fabs{transform:translateY(calc(-1 * var(--sheet-h,0px)))}
+.fab{width:48px;height:48px;border-radius:50%;background:var(--card);border:2px solid var(--ink);box-shadow:var(--shadow);display:grid;place-items:center}
+.fab:active{transform:translateY(2px);box-shadow:0 0 0 var(--ink)}
+#sketchbtn[aria-pressed=false]{opacity:.55}
+#locate.on{background:var(--ink);color:var(--paper)}
+#compass svg{width:24px;height:24px}
+
+.sheet{position:fixed;left:10px;right:10px;bottom:calc(var(--sab) + 10px);z-index:6;max-width:520px;margin:0 auto;
+  background:var(--card);border:2px solid var(--ink);border-radius:26px;box-shadow:var(--shadow);padding:18px 18px 16px;
+  animation:up .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}#fabs{transition:none}}
+.close{position:absolute;right:8px;top:8px}
+#pname{margin:0 44px 2px 0;font-size:30px;line-height:1.05}
+.meta{margin:0 0 12px;color:var(--soft);font-size:14px}
+.wiki{display:flex;gap:12px;margin:0 0 14px;font-size:14px;line-height:1.45}
+.wiki img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid var(--ink);flex:none}
+.wiki p{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.wiki a{color:var(--ink);font-weight:700}
+.wiki .near{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--ink);background:var(--paper)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:16px;border:2px solid transparent;font-size:13px;font-weight:700;color:var(--soft)}
+.mode.on{border-color:var(--ink);color:var(--ink);background:#fff4d6}
+.primary{display:block;width:100%;height:52px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:800;font-size:17px}
+.primary:active{transform:translateY(1px)}
+.ghost{height:52px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);font-weight:700}
+
+.bar{padding:12px 12px 12px 20px}
+.stats{display:flex;align-items:center;gap:6px}
+.stats>div{flex:1;display:flex;flex-direction:column;line-height:1.05}
+.stats b{font-size:28px}
+.stats span{font-size:12px;color:var(--soft);font-weight:700}
+.round{border:2px solid var(--ink);flex:none}
+.preview{display:flex;gap:8px;margin-top:12px}
+.preview .primary{flex:1}
+body.nav .preview{display:none}
+
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 74px);transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--paper);
+  padding:10px 16px;border-radius:999px;font-size:14px;font-weight:700;max-width:90vw;text-align:center}
+
+.me{width:22px;height:22px;border-radius:50%;background:#3d8bff;border:3px solid #fff;box-shadow:0 0 0 2px var(--ink),0 0 0 10px rgba(61,139,255,.18)}
+.me-wrap{position:relative}
+.me-cone{position:absolute;left:50%;top:50%;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;
+  border-bottom:30px solid rgba(61,139,255,.35);transform-origin:50% 100%;translate:-50% -100%;display:none}
