@@ -26,6 +26,7 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true }, maxPitch: 60, dragRotate: true
 });
 map.touchZoomRotate.enableRotation();
+const mapEl = $('#map');
 let patternsAdded = false;
 const ensurePatterns = () => { if (!patternsAdded) { patternsAdded = true; addPatterns(map); } };
 map.on('styleimagemissing', ensurePatterns);
