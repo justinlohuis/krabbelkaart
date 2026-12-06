@@ -303,23 +303,19 @@ async function planOV(from, to) {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Geen reisadvies');
     ovData = j; ovFrom = from; ovTo = to;
-    const wf = walkMin(j.walkFrom), wt = walkMin(j.walkTo), now = Date.now();
-    $('#ovtitle').textContent = `${j.from.name} → ${j.to.name}`;
-    $('#ovmeta').textContent = `Lopen: ${wf} min naar het station, ${wt} min op de plek van bestemming`;
+    const trips = j.trips;
+    $('#ovtitle').textContent = trips[0] ? `${trips[0].from.name} → ${trips[0].to.name}` : 'Met de trein';
     const list = $('#ovlist'); list.replaceChildren(); $('#ovlegs').hidden = true;
-    const trips = j.trips.filter(t => new Date(t.dep) - now > (wf - 2) * 60000);
-    if (!trips.length) list.append(el('li', 'meta', 'Geen treinen meer gevonden die je nog haalt.'));
+    if (!trips.length) list.append(el('li', 'meta', 'Geen treinen gevonden die je nog haalt.'));
     trips.forEach((t, i) => {
       const li = el('li'), b = el('button', 'trip');
-      const leave = new Date(new Date(t.dep) - wf * 60000), arrive = new Date(new Date(t.arr).getTime() + wt * 60000);
-      const total = Math.round((arrive - leave) / 60000);
-      b.append(el('span', 'tt hand', `${hm(leave)} – ${hm(arrive)}`), el('span', 'pr', t.price != null ? '€' + (t.price / 100).toFixed(2).replace('.', ',') : ''));
-      const sm = el('small', t.status !== 'NORMAL' ? 'bad' : '', `${total} min · ${t.transfers ? t.transfers + '× overstappen' : 'direct'}${t.status !== 'NORMAL' ? ' · let op: wijziging' : ''}`);
-      b.append(sm);
+      const total = Math.round((new Date(t.arrive) - new Date(t.leave)) / 60000);
+      b.append(el('span', 'tt hand', `${hm(t.leave)} – ${hm(t.arrive)}`), el('span', 'pr', t.price != null ? '€' + (t.price / 100).toFixed(2).replace('.', ',') : ''));
+      b.append(el('small', t.status !== 'NORMAL' ? 'bad' : '', `${total} min · ${t.transfers ? t.transfers + '× overstappen' : 'direct'} · vanaf ${t.from.name}${t.status !== 'NORMAL' ? ' · let op: wijziging' : ''}`));
       const chips = el('div', 'chips');
-      chips.append(el('span', 'walk', wf + "'"));
+      chips.append(el('span', 'walk', t.wf + "'"));
       t.legs.filter(l => l.type !== 'WALK').forEach(l => chips.append(el('span', '', l.cat || 'OV')));
-      chips.append(el('span', 'walk', wt + "'"));
+      chips.append(el('span', 'walk', t.wt + "'"));
       b.append(chips);
       b.onclick = () => pickTrip(i, trips, b);
       li.append(b); list.append(li);
@@ -332,12 +328,14 @@ async function planOV(from, to) {
 
 async function pickTrip(i, trips, btn) {
   document.querySelectorAll('.trip').forEach(x => x.classList.toggle('on', x === btn));
-  const t = trips[i], j = ovData, wf = walkMin(j.walkFrom), wt = walkMin(j.walkTo);
+  const t = trips[i], j = ovData, wf = t.wf, wt = t.wt;
+  $('#ovtitle').textContent = `${t.from.name} → ${t.to.name}`;
+  $('#ovmeta').textContent = `Lopen: ${wf} min naar het station, ${wt} min naar je bestemming`;
   const rail = t.legs.filter(l => l.line.length > 1).map(l => ({ type: 'Feature', properties: { kind: 'rail' }, geometry: { type: 'LineString', coordinates: l.line } }));
-  const stops = [j.from, j.to].map(s => ({ type: 'Feature', properties: { kind: 'stop', name: s.name }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }));
+  const stops = [t.from, t.to].map(s => ({ type: 'Feature', properties: { kind: 'stop', name: s.name }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }));
   t.legs.slice(0, -1).forEach(l => { const c = l.line.at(-1); if (c) stops.push({ type: 'Feature', properties: { kind: 'stop', name: l.to.name }, geometry: { type: 'Point', coordinates: c } }); });
   const straight = (a, b) => ({ type: 'Feature', properties: { kind: 'walk' }, geometry: { type: 'LineString', coordinates: [a, b] } });
-  const walks = [straight([ovFrom.lng, ovFrom.lat], [j.from.lng, j.from.lat]), straight([j.to.lng, j.to.lat], ovTo)];
+  const walks = [straight([ovFrom.lng, ovFrom.lat], [t.from.lng, t.from.lat]), straight([t.to.lng, t.to.lat], ovTo)];
   setOV([...walks, ...rail, ...stops]);
   const b = new maplibregl.LngLatBounds([ovFrom.lng, ovFrom.lat], [ovFrom.lng, ovFrom.lat]);
   b.extend(ovTo); rail.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
@@ -350,19 +348,19 @@ async function pickTrip(i, trips, btn) {
     const mid = el('span'); mid.append(el('span', 'dot')); if (railCls != null) mid.append(el('span', 'rail ' + railCls)); li.append(mid);
     const txt = el('span'); txt.append(el('b', '', title)); if (sub) txt.append(el('div', 'sub', sub)); li.append(txt); return li;
   };
-  ol.append(row(hm(new Date(new Date(t.dep) - wf * 60000)), 'walk', 'Vertrek', `Loop ${wf} min naar ${j.from.name}`));
+  ol.append(row(hm(t.leave), 'walk', 'Vertrek', `Loop ${wf} min naar ${t.from.name}`));
   t.legs.forEach(l => {
     if (l.type === 'WALK') return;
     ol.append(row(hm(l.from.time), '', `${l.from.name}${l.from.track ? ' · spoor ' + l.from.track : ''}`, `${l.name} richting ${l.dir}${l.cancelled ? ' · vervalt!' : ''}`));
   });
   const last = t.legs.filter(l => l.type !== 'WALK').at(-1);
   ol.append(row(hm(last.to.time), 'walk', `${last.to.name}${last.to.track ? ' · spoor ' + last.to.track : ''}`, `Loop ${wt} min naar ${place?.name || 'je bestemming'}`));
-  ol.append(row(hm(new Date(new Date(t.arr).getTime() + wt * 60000)), null, 'Aankomst', ''));
+  ol.append(row(hm(t.arrive), null, 'Aankomst', ''));
 
   // echte looproutes erbij
   try {
     const foot = async (a, c) => { const r = await (await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${a[0]},${a[1]};${c[0]},${c[1]}?overview=full&geometries=geojson`)).json(); return r.routes?.[0]?.geometry; };
-    const [g1, g2] = await Promise.all([foot([ovFrom.lng, ovFrom.lat], [j.from.lng, j.from.lat]), foot([j.to.lng, j.to.lat], ovTo)]);
+    const [g1, g2] = await Promise.all([foot([ovFrom.lng, ovFrom.lat], [t.from.lng, t.from.lat]), foot([t.to.lng, t.to.lat], ovTo)]);
     if (ovData !== j) return;
     setOV([g1 ? { type: 'Feature', properties: { kind: 'walk' }, geometry: g1 } : walks[0], g2 ? { type: 'Feature', properties: { kind: 'walk' }, geometry: g2 } : walks[1], ...rail, ...stops]);
   } catch {}
