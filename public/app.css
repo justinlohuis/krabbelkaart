@@ -112,3 +112,4 @@ body.nav .preview{display:none}
 .ovlegs .dot{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink);background:var(--card);margin:3px auto 0}
 .ovlegs b{font-weight:800}
 .ovlegs .sub{color:var(--soft);font-size:13px;padding:2px 0 10px}
+.src{margin:12px 0 0;font-size:12px}
