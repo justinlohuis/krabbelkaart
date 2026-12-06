@@ -97,7 +97,7 @@ async function search(pickFirst) {
     const items = r.features.map(f => {
       const p = f.properties;
       const nm = p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || p.city || 'Onbekende plek';
-      const sub = [p.name && p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.city || p.county, p.country].filter(Boolean).filter(x => x !== nm).join(', ');
+      const sub = [p.name && p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.city || p.county, /^(netherlands|nederland)$/i.test(p.country || '') ? '' : p.country].filter(Boolean).filter(x => x !== nm).join(', ');
       return { name: nm, sub, kind: kindNl(p.osm_value), lngLat: f.geometry.coordinates, extent: p.extent };
     });
     if (!items.length) { const li = document.createElement('li'); li.textContent = 'Niets gevonden'; results.append(li); }
@@ -144,7 +144,8 @@ function openSheet(el) {
   document.body.classList.toggle('sheet-open', !!el);
   if (el) requestAnimationFrame(() => document.body.style.setProperty('--sheet-h', el.offsetHeight + 'px'));
 }
-new ResizeObserver(() => { const s = [...document.querySelectorAll('.sheet')].find(x => !x.hidden); if (s) document.body.style.setProperty('--sheet-h', s.offsetHeight + 'px'); }).observe(document.body);
+const sheetRO = new ResizeObserver(() => { const s = [...document.querySelectorAll('.sheet')].find(x => !x.hidden); if (s) document.body.style.setProperty('--sheet-h', s.offsetHeight + 'px'); });
+document.querySelectorAll('.sheet').forEach(s => sheetRO.observe(s));
 sheet.querySelector('[data-close]').onclick = () => { openSheet(null); setPin(null); place = null; };
 
 for (const b of document.querySelectorAll('.mode')) {
@@ -162,7 +163,8 @@ async function loadWiki(it) {
     const g = await (await fetch(`https://nl.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}|${lng}&gsradius=600&gslimit=12&format=json&origin=*`)).json();
     if (id !== wikiId) return;
     const list = g.query?.geosearch || [], n = norm(it.name);
-    const hit = n.length > 2 && list.find(p => { const t = norm(p.title.replace(/\(.*\)/, '')); return t === n || (t.length > 3 && (n.includes(t) || t.includes(n))); });
+    const tt = p => norm(p.title.replace(/\(.*\)/, ''));
+    const hit = n.length > 2 && (list.find(p => tt(p) === n) || list.find(p => { const t = tt(p); return t.length > 3 && (n.includes(t) || t.includes(n)); }));
     if (hit) return wikiSummary(hit.title, id);
     if (!list.length) return;
     w.replaceChildren();
@@ -179,7 +181,7 @@ async function wikiSummary(title, id) {
     const s = await (await fetch(`https://nl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)).json();
     if (id !== wikiId || !s.extract) return;
     w.replaceChildren();
-    if (s.thumbnail?.source) { const im = document.createElement('img'); im.src = s.thumbnail.source; im.alt = ''; w.append(im); }
+    if (s.thumbnail?.source) { const im = document.createElement('img'); im.src = s.thumbnail.source; im.alt = ''; im.onerror = () => im.remove(); w.append(im); }
     const d = document.createElement('div'); const p = document.createElement('p'); p.textContent = s.extract;
     const a = document.createElement('a'); a.href = s.content_urls?.mobile?.page || `https://nl.wikipedia.org/wiki/${encodeURIComponent(title)}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Lees op Wikipedia';
     d.append(p, a); w.append(d); w.hidden = false;
